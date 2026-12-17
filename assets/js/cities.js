@@ -1,7 +1,24 @@
 'use strict';
+// One selectable city per Turkish province, using its centre's GeoNames ID.
+// Older bookmarks and saved settlements point to that same city.
+function prepareTurkishCities(fold) {
+  const atlas=window.CITY_ATLAS, redirects=new Map();
+  const names=new Map(PROVINCES.map(f=>[TR_CENTRES[f.id],f.properties.name]));
+  atlas.rows=atlas.rows.filter(row=>{
+    const [code,area]=atlas.regions[row[2]];
+    if (code!=='TR') return true;
+    const centre=TR_CENTRES[fold(area.replace(/ Province$/,''))];
+    if (!names.has(centre)) throw new Error('Missing city for '+area);
+    redirects.set(row[0],centre);
+    if (row[0]!==centre) return false;
+    row[1]=names.get(centre);
+    return true;
+  });
+  return id=>redirects.get(+id) ?? +id;
+}
 // Local GeoNames catalogue. Keep the large table as data, creating Leaflet
 // markers only for the places that fit in the current viewport.
-function createCityAtlas({map, marks, editable, toggle, fold, element, button, select, isAdding, fitWorld}) {
+function createCityAtlas({map, marks, editable, toggle, fold, element, button, select, isAdding, fitWorld,fitTurkey,cityId}) {
   const {rows, regions, countries, capitals} = window.CITY_ATLAS;
   const $ = id => document.getElementById(id);
   const capital = new Set(capitals);
@@ -20,6 +37,7 @@ function createCityAtlas({map, marks, editable, toggle, fold, element, button, s
 
   // Common Turkish names and local spellings that differ from the catalogue.
   const aliases = {
+    [TR_CENTRES.sakarya]:'Adapazarı', [TR_CENTRES.hatay]:'Antakya', [TR_CENTRES.kocaeli]:'İzmit',
     2643743:'Londra', 2800866:'Brüksel Bruxelles Brussel', 2761369:'Viyana Wien',
     2867714:'Münih München', 2886242:'Cologne', 2861650:'Nürnberg',
     264371:'Atina Athina', 734077:'Selanik Thessaloniki', 727011:'Sofya',
@@ -42,10 +60,10 @@ function createCityAtlas({map, marks, editable, toggle, fold, element, button, s
   const isCapital = i => capital.has(rows[i][0]);
   function subtitle(i) {
     const [,name,reg] = rows[i], [code,admin] = regions[reg], nation = countries[code][0];
-    return admin && fold(admin)!==terms[i] && admin!==nation ? admin+', '+nation : nation;
+    return code!=='TR' && admin && fold(admin)!==terms[i] && admin!==nation ? admin+', '+nation : nation;
   }
   function result(i) {
-    return {city:i,name:rows[i][1],sub:subtitle(i),type:'City',term:terms[i]};
+    return {city:i,code:codeOf(i),name:rows[i][1],sub:subtitle(i),type:'City',term:terms[i]};
   }
   function search(q, scoped) {
     const indices = scoped && (country.value || type.value) ? points : null;
@@ -109,6 +127,7 @@ function createCityAtlas({map, marks, editable, toggle, fold, element, button, s
     map.closePopup();
     $('gj-q').value='';
     if (!country.value && type.value!=='visited') return fitWorld();
+    if (country.value==='TR' && !type.value) return fitTurkey();
     if (!filtered.length) return;
     // Prefer the populated mainland when a country has distant islands.
     let group=points;
@@ -165,8 +184,8 @@ function createCityAtlas({map, marks, editable, toggle, fold, element, button, s
       layer.addLayer(marker);
     }
     draw(selected,true);
-    for (const id of marks.cities) {
-      const i=byId.get(id);
+    const visited=[...marks.cities].map(id=>byId.get(id)).sort((a,b)=>a-b);
+    for (const i of visited) {
       if (i!==undefined && (!active||!country.value||codeOf(i)===country.value) && (!active||type.value!=='capital'||isCapital(i))) draw(i,false);
     }
     const source=active && (country.value || type.value) ? points : null;
@@ -223,6 +242,6 @@ function createCityAtlas({map, marks, editable, toggle, fold, element, button, s
     schedule();
   }
   return {layer, mode, search, show, clear, stats, refresh,
-    reset(){country.value=type.value='';clear();refresh()},
-    linked(id){const i=byId.get(id);if(i!==undefined) select(result(i))}};
+    reset(code=''){country.value=code; type.value='';clear();refresh()},
+    linked(id){const i=byId.get(cityId(id));if(i!==undefined) select(result(i))}};
 }

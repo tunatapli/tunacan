@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore cities around the world, my travel map, and the provinces, districts and mountain passes of Türkiye.">
+  <meta name="description" content="Explore cities around the world, my travel map and the mountain passes of Türkiye.">
   <title>Geo Journey | Tunacan Taplı</title>
   <link rel="icon" type="image/png" href="assets/images/favicon.png">
   <link rel="stylesheet" href="assets/css/bootstrap.min.css">
@@ -16,15 +16,14 @@
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet-cluster.js"></script>
   <script defer src="assets/js/passes.js"></script>
-  <script defer src="assets/js/geojourney-data.js"></script>
-  <script defer src="assets/data/legacy.js"></script>
+  <script defer src="assets/js/geojourney-data.js?v=atlas2"></script>
+  <script defer src="assets/data/journey-cities.js"></script>
   <script defer src="assets/data/world.js"></script>
   <script defer src="assets/data/provinces.js"></script>
-  <script defer src="assets/data/districts.js"></script>
   <script defer src="assets/data/cities.js"></script>
-  <script defer src="assets/js/cities.js"></script>
-  <script defer src="assets/js/journey-publish.js"></script>
-  <script defer src="assets/js/geojourney.js?v=save1"></script>
+  <script defer src="assets/js/cities.js?v=atlas2"></script>
+  <script defer src="assets/js/journey-publish.js?v=atlas2"></script>
+  <script defer src="assets/js/geojourney.js?v=atlas2"></script>
 </head>
 <body class="page-geojourney">
   <a href="#main" class="skip">Skip to content</a>
@@ -59,18 +58,18 @@
         </div>
         <div class="search-box">
           <i aria-hidden="true" class="ion-ios-search-strong"></i>
-          <input id="gj-q" type="search" autocomplete="off" aria-label="Search for cities, passes, provinces, districts or countries" placeholder="Search cities, passes or places…" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="gj-results">
+          <input id="gj-q" type="search" autocomplete="off" aria-label="Search for cities, passes or countries" placeholder="Search cities, passes or places…" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="gj-results">
           <div id="gj-results" role="listbox" hidden></div>
         </div>
         <div id="journey-content">
           <div class="gj-tabs">
-            <button type="button" id="catalog-tab" aria-pressed="true" aria-controls="catalog">Mountain passes</button>
-            <button type="button" id="cities-tab" aria-pressed="false" aria-controls="cities">Cities</button>
+            <button type="button" id="cities-tab" aria-pressed="true" aria-controls="cities">Cities</button>
+            <button type="button" id="catalog-tab" aria-pressed="false" aria-controls="catalog">Mountain passes</button>
             <button type="button" id="stats-tab" aria-pressed="false" aria-controls="stats">My journey</button>
           </div>
           <section id="catalog">
             <div class="filters">
-              <select id="province-select" aria-label="Filter by province"><option value="">All provinces</option></select>
+              <select id="province-select" aria-label="Filter by city"><option value="">All cities</option></select>
               <select id="source-select" aria-label="Filter by point type">
                 <option value="">All points</option>
                 <option value="node">Named passes</option>
@@ -123,7 +122,7 @@
         <div id="map" aria-label="Interactive travel map"></div>
         <div id="notice" role="status" hidden></div>
         <div class="map-tools">
-          <button id="fit" aria-pressed="true" title="Show mountain passes in Türkiye"><i class="ion-android-locate" aria-hidden="true"></i> Türkiye</button>
+          <button id="fit" aria-pressed="true" title="Show cities in Türkiye"><i class="ion-android-locate" aria-hidden="true"></i> Türkiye</button>
           <button id="world" aria-pressed="false" title="Show world cities"><i class="ion-earth" aria-hidden="true"></i> World</button>
         </div>
         <div class="legend" id="pass-legend">

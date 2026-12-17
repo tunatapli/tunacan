@@ -1,6 +1,6 @@
 'use strict';
 // Publishing is opt-in. The public page and the edit URL never grant write access.
-function setupJourneyPublisher({snapshot,keys,published}) {
+function setupJourneyPublisher({snapshot,keys,published,migrate}) {
   const $=id=>document.getElementById(id);
   const save=$('gj-save'), state=$('gj-state'), reload=$('gj-reload');
   const auth=$('gj-auth'), forget=$('gj-forget'), field=$('gj-token');
@@ -11,6 +11,7 @@ function setupJourneyPublisher({snapshot,keys,published}) {
   const fields=Object.keys(keys);
   let secret='', busy=false, baseline=published;
   try { baseline=JSON.parse(localStorage.getItem(storageKey)) || published; } catch {}
+  baseline=migrate(baseline);
   function normalized(log) {
     return Object.fromEntries(fields.map(k=>[k, Array.from(log[k]||[],v=>
       k==='customPasses' ? JSON.stringify(v,Object.keys(v).sort()) : v).sort()]));
@@ -49,7 +50,7 @@ function setupJourneyPublisher({snapshot,keys,published}) {
     if (!data || !fields.every(k=>Array.isArray(data[k])) || Object.keys(data).some(k=>!fields.includes(k))) {
       throw new Error('Unexpected data format. The repository file was left untouched.');
     }
-    return data;
+    return migrate(data);
   }
   function encode(data) {
     const text='// Geo Journey · Additional OSM points © OpenStreetMap contributors (ODbL).\nwindow.GEO_DATA = '+
