@@ -18,9 +18,11 @@ Katalog 245 ülke ve bölgede 161.940 şehir ve yerleşim içerir. Mor noktalar 
 
 ### Ziyaretlerinizi eklemek
 
-1. `geojourney.html?edit=tapli` adresini açın. Bu mod tarayıcıda yerel düzenleme yapar ve bir oturum açma sistemi içermez.
+1. Windows’ta `Geo-Journey.cmd` dosyasına çift tıklayın ve düzenlerken konsolu açık bırakın. Python 3.9+ ve Git gerektirir. Git gerekirse GitHub oturumu açmanızı ister. Alternatif olarak [çevrimiçi düzenleyiciyi](https://tunatapli.github.io/tunacan/geojourney.html?edit=tapli) açın. Bağlantı tek başına yayınlama izni vermez.
 2. Katman menüsünden il veya ilçe seçin. Alana tıklayarak ziyaret durumunu değiştirin. Şehir kartında **Mark as visited**, geçit kartında **Mark as crossed** düğmesini kullanın. Şehir ziyaretleri `cities` dizisinde sayısal GeoNames kimlikleriyle saklanır. Yeni geçit eklemek için **My journey** bölümünden **Add pass** seçin.
-3. **Export data** ile dosyanızı indirin. Önceki dosyanızı yedekleyerek `assets/js/geojourney-data.js` yerine koyun. Tüm ziyaretçiler yalnızca siteye eklenen kayıtları görür. Konumlar yayımlandığında herkese açık olur.
+3. **Save to GitHub** yalnızca `tunatapli/tunacan` deposunda `main` dalındaki `assets/js/geojourney-data.js` dosyasını günceller. GitHub Pages dağıtımı tamamlanınca işaretler herkese açık olur. **Export data** yerel yedek alır.
+4. Çevrimiçi düzenleyicide ilk kayıtta kısa süreli bir GitHub fine-grained token gerekir. Yalnızca `tunacan` deposunu seçin ve **Contents → Read and write** verin. Anahtarı sadece düzenleyicinin GitHub penceresine girin. Sayfa yenilenince, kapanınca veya **Disconnect** seçilince anahtar uygulama belleğinden silinir.
+5. Düzenlemeler tarayıcıya ve adrese özeldir. Cihaz veya düzenleyici değiştirirken yeni düzenlemelerden önce **My journey → Load from GitHub** ile son yayımlanmış veriyi alın. Bu işlem yerel taslağı değiştirir. Gerekirse önce **Export data** ile yedek alın.
 
 Önceki sitedeki 12 ilçe ve 4 geçit işareti aktarıldı. Bozdurmuş Geçidi ana katalogda yer alıyor. Aydoğmuş Beli, Kemer Geçidi ve Chimaera, [yayımlanan gezi kayıtlarında](assets/js/geojourney-data.js) koordinatlarıyla birlikte tutuluyor. Bu üç ek noktayla başlangıçta haritada 280 geçit görünür. Farklı cihazlarda ve adreslerde tarayıcı kayıtları ayrıdır.
 

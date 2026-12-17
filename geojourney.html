@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/vendor/leaflet/cluster.css">
-  <link rel="stylesheet" href="assets/css/geojourney.css">
+  <link rel="stylesheet" href="assets/css/geojourney.css?v=save1">
   <script defer src="assets/js/script.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet-cluster.js"></script>
@@ -23,7 +23,8 @@
   <script defer src="assets/data/districts.js"></script>
   <script defer src="assets/data/cities.js"></script>
   <script defer src="assets/js/cities.js"></script>
-  <script defer src="assets/js/geojourney.js"></script>
+  <script defer src="assets/js/journey-publish.js"></script>
+  <script defer src="assets/js/geojourney.js?v=save1"></script>
 </head>
 <body class="page-geojourney">
   <a href="#main" class="skip">Skip to content</a>
@@ -49,7 +50,12 @@
       <aside class="journey" id="panel">
         <div class="journey-head">
           <h1>Geo Journey</h1>
+          <button id="gj-save" type="button" hidden title="Publish travel marks to GitHub">Save to GitHub</button>
           <button type="button" class="panel-toggle" aria-controls="journey-content" aria-expanded="false">Explore <span>⌄</span></button>
+        </div>
+        <div id="gj-sync" hidden>
+          <span id="gj-state" role="status"></span>
+          <button id="gj-forget" type="button" hidden>Disconnect</button>
         </div>
         <div class="search-box">
           <i aria-hidden="true" class="ion-ios-search-strong"></i>
@@ -102,12 +108,13 @@
             <div id="totals"></div>
             <p id="empty-log" hidden>No visits have been published yet.</p>
             <div id="edit-tools" hidden>
-              <h2>Local edits</h2>
+              <h2>Travel editor</h2>
               <p>Select an area or open a city to mark a visit. Open a pass to mark it as crossed.</p>
               <button id="gj-addpass" aria-pressed="false">Add pass</button>
               <button id="gj-export">Export data</button>
               <button id="gj-reset">Clear marks</button>
-              <p>Changes stay in this browser. To publish them, export and replace <code>assets/js/geojourney-data.js</code>.</p>
+              <p>Edits stay in this browser until you save. Save to GitHub publishes your travel marks on the public map. Export data downloads a backup.</p>
+              <button id="gj-reload" type="button">Load from GitHub</button>
             </div>
           </section>
         </div>
@@ -133,6 +140,22 @@
     </section>
     <noscript>Enable JavaScript to explore the map.</noscript>
   </main>
+  <dialog id="gj-auth" aria-labelledby="gj-auth-title">
+    <form id="gj-auth-form" autocomplete="off">
+      <h2 id="gj-auth-title">Save to GitHub</h2>
+      <p>Publish your travel marks to <strong>tunatapli/tunacan</strong> on the <strong>main</strong> branch.</p>
+      <p><a href="https://github.com/settings/personal-access-tokens/new?name=Geo+Journey&amp;target_name=tunatapli&amp;expires_in=7&amp;contents=write" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a>. Choose <strong>Only select repositories → tunacan</strong> and <strong>Contents → Read and write</strong>.</p>
+      <label for="gj-token">Fine-grained token</label>
+      <input type="password" id="gj-token" autocomplete="off" spellcheck="false" required placeholder="github_pat_…" pattern="github_pat_[A-Za-z0-9_]+" maxlength="255">
+      <p>Sent only to api.github.com. Kept in memory until you disconnect, reload or close this page. Never share it in chat.</p>
+      <div><button id="gj-cancel" type="button">Cancel</button><button type="submit">Publish marks</button></div>
+    </form>
+  </dialog>
+  <dialog id="gj-message" aria-labelledby="gj-message-title">
+    <h2 id="gj-message-title">GitHub</h2>
+    <p id="gj-detail"></p>
+    <div><button id="gj-close" type="button">Close</button></div>
+  </dialog>
 
 </body>
 </html>

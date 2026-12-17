@@ -47,10 +47,12 @@
       marks.customPasses.push(p);
     }
   }
+  let onEdit=()=>{};
   function store(k) {
     if (!editable) return;
     try { localStorage.setItem(keys[k], JSON.stringify([...marks[k]])); }
     catch { notify('Unable to save locally. Export changes before leaving.'); }
+    onEdit();
   }
   function toggle(k, id) {
     if (marks[k].has(id)) marks[k].delete(id);
@@ -530,6 +532,8 @@
     return;
   }
   $('edit-tools').hidden=false;
+  const snapshot=()=>Object.fromEntries(Object.entries(marks).map(([k,v])=>[k,[...v]]));
+  onEdit=setupJourneyPublisher({snapshot,keys,published});
   if (location.hash==='#world') overview(true);
   else tab('stats');
   function setAdding(state) {
@@ -556,7 +560,7 @@
     showPass(p);
   });
   $('gj-export').addEventListener('click',()=>{
-    const data=Object.fromEntries(Object.entries(marks).map(([k,v])=>[k,[...v]]));
+    const data=snapshot();
     const source='window.GEO_DATA = '+JSON.stringify(data)+';\n';
     const a=element('a');
     a.href=URL.createObjectURL(new Blob([source],{type:'application/javascript'}));
