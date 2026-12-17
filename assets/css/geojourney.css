@@ -19,7 +19,7 @@
 .result { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; cursor: pointer; }
 .result[aria-selected=true], .result:hover { background: #efedfb; }
 .result .type { color: var(--accent); }
-#journey-content, #catalog, #cities { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#journey-content, #catalog, #cities, #countries { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .gj-tabs { display: flex; justify-content:space-between; gap: 6px; font-size:13px; border-bottom: 1px solid var(--rule); margin: 11px 0 19px; }
 .gj-tabs button { padding: 12px 0; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; }
 .gj-tabs [aria-pressed=true] { color: var(--accent); border-color: currentColor; }
@@ -27,10 +27,10 @@
 .filters select { width: calc(50% - 4px); min-width: 0; padding: 8px 5px; border-radius: 7px; border: 1px solid var(--rule); font-size: 13px; }
 .list-heading { padding: 18px 0 10px; font-size: 13px; }
 .list-heading select { color: var(--muted); }
-#pass-list, #city-list, #stats { overflow-y: auto; overscroll-behavior: contain; margin: 0 -22px; padding: 0 22px; scrollbar-width: thin; }
-:is(#pass-list,#city-list) button { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px 0; border-top: 1px solid #e8ebf2; }
-:is(#pass-list,#city-list) button:is(:hover,[aria-current]) { background: #f7f8fc; color: var(--accent); }
-:is(#pass-list,#city-list) button:focus-visible { outline-offset: -3px; }
+#pass-list, #city-list, #country-list, #stats { overflow-y: auto; overscroll-behavior: contain; margin: 0 -22px; padding: 0 22px; scrollbar-width: thin; }
+:is(#pass-list,#city-list,#country-list) button { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px 0; border-top: 1px solid #e8ebf2; }
+:is(#pass-list,#city-list,#country-list) button:is(:hover,[aria-current]) { background: #f7f8fc; color: var(--accent); }
+:is(#pass-list,#city-list,#country-list) button:focus-visible { outline-offset: -3px; }
 #city-list .more-cities { justify-content:center; font-weight:600; color:var(--accent); }
 #city-list .city-dot { margin-inline:5px; }
 #city-list .row-text, .result .row-text { overflow-wrap:anywhere; }
@@ -136,7 +136,7 @@
   #journey-content { display: none; }
   .journey.open #journey-content { display: flex; position: absolute; inset: 100% 0 auto; height: calc(100dvh - var(--nav-height) - 110px); background: white; padding: 0 16px; }
   .journey.open .search-box { z-index: 2; }
-  #pass-list, #city-list, #stats { margin-inline: -16px; padding-inline: 16px; }
+  #pass-list, #city-list, #country-list, #stats { margin-inline: -16px; padding-inline: 16px; }
   .map-area { min-height: 0; }
   .map-tools { top: 10px; left: 10px; }
   .map-tools button { padding: 6px 9px; }
@@ -167,3 +167,13 @@
   .journey.editing.open #journey-content { height: 349px; }
   #map .leaflet-popup-content { max-height: 210px; }
 }
+
+.country-swatch { display:inline-block; flex:none; width:15px; height:12px; border-radius:3px; background:#fffaf0; border:1px solid #abae9e; }
+.country-swatch.visited { background:#65c6a2; border-color:#317c69; }
+#country-list .country-swatch { width:18px; height:14px; margin-left:3px; }
+#country-list .row-text { overflow-wrap:anywhere; }
+#country-list .height { color:#136850; white-space:nowrap; }
+.map-label .country-name { font:600 12px/1.15 "Segoe UI",sans-serif; color:#344856; text-shadow:0 0 2px #fff, 0 0 4px #fff, 0 0 5px #fff; }
+.map-label .country-name.visited { color:#094d3a; font-weight:700; }
+.map-label .country-name.major { letter-spacing:.045em; font-size:13px; }
+.country-info .checked { margin-bottom:5px; }

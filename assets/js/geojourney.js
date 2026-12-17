@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   'use strict';
   const $ = id => document.getElementById(id);
   function element(tag, cls, text) {
@@ -29,9 +29,22 @@
     return Array.isArray(published[k]) ? published[k].slice() : [];
   }
   const oldProvinces = { afyon:'afyonkarahisar', kmaras:'kahramanmaras', kinkkale:'kirikkale', zinguldak:'zonguldak' };
-  const cityId=prepareTurkishCities(fold);
+  const localCities=read('cities');
+  let baselineIds=[];
+  if (editable) {
+    try {baselineIds=JSON.parse(localStorage.getItem('gj_tunacan_last_published_v1'))?.cities||[];} catch {}
+  }
+  const legacyIds=[...localCities,...(published.cities||[]),...baselineIds,location.hash.match(/^#city_(\d+)$/)?.[1]];
+  let legacy;
+  try {legacy=await legacyPlaces(legacyIds,fold);}
+  catch {notify('Could not load older visits. Please reload before editing.');return;}
   function migrate(log) {
-    const cities=new Set((log.cities||[]).map(cityId));
+    const cities=new Set(),countries=new Set((log.countries||[]).map(countryCode));
+    for (const value of log.cities||[]) {
+      const id=legacy.get(+value)??+value;
+      if (typeof id==='string') countries.add(id);
+      else cities.add(id);
+    }
     for (const key of (log.provinces||[]).map(fold)) {
       const id=TR_CENTRES[oldProvinces[key]||key];
       if (Number.isInteger(id)) cities.add(id);
@@ -41,18 +54,18 @@
       if (Number.isInteger(id)) cities.add(id);
     }
     // Empty legacy fields keep previous GitHub and desktop clients compatible.
-    return {...log,cities:[...cities],provinces:[],districts:[]};
+    return {...log,countries:[...countries],cities:[...cities],provinces:[],districts:[]};
   }
-  const visits=migrate({cities:read('cities'),provinces:read('provinces'),districts:read('districts')});
+  const visits=migrate({countries:read('countries'),cities:localCities,provinces:read('provinces'),districts:read('districts')});
   if (editable) {
     try {
-      for (const key of ['cities','provinces','districts']) localStorage.setItem(keys[key],JSON.stringify(visits[key]));
+      for (const key of ['countries','cities','provinces','districts']) localStorage.setItem(keys[key],JSON.stringify(visits[key]));
     } catch { notify('Local data is unavailable. Export any new marks before leaving.'); }
   }
   const aliases = new Map(ALL_PASSES.filter(p => p.node).map(p => ['osm_node' + p.node, p.id]));
   for (const p of ALL_PASSES) for (const node of p.aliases || []) aliases.set('osm_node' + node, p.id);
   const marks = {
-    countries: new Set(read('countries')),
+    countries: new Set(visits.countries),
     cities: new Set(visits.cities),
     passes: new Set(read('passes').map(k => aliases.get(k) || k)),
     customPasses: read('customPasses').filter(p => p && p.id && typeof p.n === 'string'
@@ -77,11 +90,16 @@
     else marks[k].add(id);
     store(k);
     if (k==='cities') regions.provinces.setStyle(f=>regionStyle('provinces',f));
+    if (k==='cities' || k==='countries') {
+      regions.countries.setStyle(f=>regionStyle('countries',f));
+      if (worldMode) { countries.refresh();renderLabels(); }
+    }
     updateStats();
   }
   const list = () => ALL_PASSES.concat(marks.customPasses);
   const fmt = n => Number(n).toLocaleString('en-US');
-  let adding = false, cityMode = false;
+  let adding=false, cityMode=false, worldMode=false;
+  const visit=id=>marks.countries.has(id) || (id==='TUR' && marks.cities.size>0);
   const map = L.map('map', { attributionControl: true, zoomControl: false, preferCanvas: true, fadeAnimation: false,
     zoomSnap: 0.25, zoomDelta: 1, minZoom: 0, maxZoom: 19, worldCopyJump: true,
     zoomAnimation: !matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -181,7 +199,6 @@
     }));
   }
 
-  const locations = [];
   const regions = {};
   const styles = {
     countries: {fillColor:'#fffaf0',color:'#b3b8a9',weight:1},
@@ -189,37 +206,41 @@
   };
   const detail = f => f.properties;
   function regionStyle(key, f) {
-    const marked = key==='provinces' ? marks.cities.has(TR_CENTRES[f.id]) : marks[key].has(f.id);
-    if (key==='countries' && f.id==='TUR') return {fillOpacity:0,opacity:0};
+    const marked = key==='provinces' ? marks.cities.has(TR_CENTRES[f.id]) : visit(countryCode(f.id));
+    if (!worldMode && key==='countries' && f.id==='TUR') return {fillOpacity:0,opacity:0};
     const plain = base === atlas;
     return { ...styles[key], fillOpacity:plain ? 1 : 0.035, opacity:plain ? 1 : 0.72,
       ...(marked ? {color:'#317c69', fillColor:'#63c9a3', fillOpacity:plain ? 0.8 : 0.42} : {}) };
   }
-  function addRegions(key, records, type, zIndex) {
+  function addRegions(key, records, zIndex) {
     map.createPane(key).style.zIndex = zIndex;
     regions[key] = L.geoJSON(records, {
       pane:key, style: f => regionStyle(key, f),
       onEachFeature(f,layer) {
-        const name = detail(f).name, sub = detail(f).province || '';
-        if (key==='countries') locations.push({name, sub, type, key, layer, term:fold(name), extra:fold(sub + name + (f.id === 'TUR'?' Turkey':''))});
-        if (f.id === 'TUR') return;
-        layer.bindTooltip(name + (sub ? ' · ' + sub : ''), { sticky:true, direction:'top' });
-        layer.on('mouseover', () => layer.setStyle({color:'#7378a5',weight:1.8}));
-        layer.on('mouseout', () => layer.setStyle(regionStyle(key, f)));
-        if (editable) layer.on('click', () => {
+        const country=key==='countries';
+        const id=country ? countryCode(f.id) : TR_CENTRES[f.id];
+        if (country && !COUNTRY_INFO[id]) return;
+        const name=country?COUNTRY_INFO[id].name:detail(f).name;
+        layer.bindTooltip(name,{sticky:true,direction:'top'});
+        layer.on('mouseover',()=>layer.setStyle({color:'#7378a5',weight:1.8}));
+        layer.on('mouseout',()=>layer.setStyle(regionStyle(key,f)));
+        layer.on('click',()=>{
           if (adding) return;
-          if (key==='provinces') {
-            toggle('cities',TR_CENTRES[f.id]);
+          if (country) {
+            if (!worldMode) return;
+            if (!editable || (id==='TUR' && marks.cities.size)) return selectResult(countries.byId(id));
+            toggle('countries',id);
+          } else if (editable) {
+            toggle('cities',id);
             cities.refresh();
-            map.closePopup();
-          } else toggle(key, f.id);
-          layer.setStyle(regionStyle(key, f));
+          }
+          map.closePopup();
         });
       }
     });
   }
-  addRegions('countries', WORLD, 'Country', 401);
-  addRegions('provinces', PROVINCES, 'City', 410);
+  addRegions('countries',WORLD,401);
+  addRegions('provinces',PROVINCES,410);
   regions.countries.addTo(map);
   regions.provinces.addTo(map);
 
@@ -243,7 +264,7 @@
   map.on('moveend popupopen popupclose overlayadd overlayremove',declutter);
   function label(latlng, text, cls) {
     const { x, y } = map.latLngToContainerPoint(latlng);
-    const padding = text.length * 5;
+    const padding = text.length * 3;
     if (x < padding || x > map.getSize().x - padding || y < 12 || y > map.getSize().y - 12) return;
     const span = element('span',cls,text);
     L.marker(latlng,{pane:'placeNames',interactive:false,keyboard:false,
@@ -253,6 +274,7 @@
     labels.clearLayers();
     declutter();
     if (base !== atlas || cityMode) return;
+    if (worldMode) return countries.drawLabels();
     const z = map.getZoom();
     if (z >= 4 && z < 8) {
       label([43.3,34.4], 'Black Sea','sea');
@@ -285,16 +307,16 @@
       return L.divIcon({className:'cluster',iconSize:[34,34],html:element('span','',number)});
     }
   }).addTo(map);
-  const cities=createCityAtlas({map,marks,editable,toggle,fold,element,button,select:selectResult,isAdding:()=>adding,fitWorld,fitTurkey,cityId});
-  L.control.layers(bases,{Cities:cities.layer,'Mountain passes':pins},{position:'topright'}).addTo(map);
-  function updateViewButtons() {
-    const inTurkey=map.getZoom()>=3.5 && L.latLngBounds(turkey).contains(map.getCenter());
-    $('fit').setAttribute('aria-pressed',String(inTurkey));
-    $('world').setAttribute('aria-pressed',String(!inTurkey));
-    if (cityMode && $('city-country').value==='TR' && !$('city-type').value &&
-        (map.getZoom()<3.5 || !map.getBounds().intersects(turkey))) cities.reset();
-  }
-  map.on('moveend',updateViewButtons);
+  const cities=createCityAtlas({map,marks,editable,toggle,fold,element,button,select:selectResult,isAdding:()=>adding,fitTurkey});
+  const countries=createCountries({map,marks,editable,element,button,fold,select:selectResult,toggle,visit,label});
+  L.control.layers(bases,{}, {position:'topright'}).addTo(map);
+  map.on('moveend',()=>{
+    if (!worldMode && !adding && (map.getZoom()<3.5 || !map.getBounds().intersects(turkey))) {
+      clearSelection();
+      switchMap('countries');
+      if (!editable) history.replaceState(null,'','#world');
+    }
+  });
   L.control.zoom({position:'topright'}).addTo(map);
   const provinceFilter=$('province-select'), sourceFilter=$('source-select');
   const markers=new Map();
@@ -346,7 +368,7 @@
     return box;
   }
   function showPass(p) {
-    if (cityMode) switchMap(false);
+    if (cityMode || worldMode) switchMap('catalog');
     closePanel();
     input.value=p.n;
 
@@ -411,12 +433,7 @@
   function clearSelection() {
     input.value='';
     cities.clear();
-    if (lastTooltip) {
-      lastTooltip.closeTooltip();
-      lastTooltip.setStyle(regionStyle(lastTooltip.options.pane,lastTooltip.feature));
-      lastTooltip=null;
-    }
-    if (/^#(world$|pass_|c_|osm_node)/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+    if (/^#(country_|pass_|c_|osm_node)/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
     map.closePopup();
   }
   function applyFilters() {
@@ -447,16 +464,9 @@
     const passes=list().map(p=>({name:p.n,sub:place(p),type:'Pass',p,term:fold(p.n),
       extra:fold([p.n.replace(/ Geçidi$/,'')+' Pass',p.n.replace(/ Dağı Geçidi$/,'')+' Pass',p.osmName||'',p.catalogName||'',place(p),...(p.r||[]),...(p.p||[])].join(' '))}));
     const score=r=>r.rank??(r.term===q?0:r.term.startsWith(q)?1:r.term.includes(q)?2:3);
-    const scoped=cityMode && !$('cities').hidden && ($('city-country').value!=='TR' || $('city-type').value);
-    const matches=cities.search(q,scoped);
-    visible=locations.concat(passes)
-      .filter(r=>r.term.includes(q)||r.extra.includes(q))
-      .concat(matches)
-      .sort((a,b)=>{
-        const priority=r=> r.city!==undefined ? (scoped?0:2) : r.p ? (scoped?1:0) : 1;
-        return score(a)-score(b)||priority(a)-priority(b)||
-          (a.city!==undefined && b.city!==undefined ? a.city-b.city : sortTR(a.name,b.name));
-      }).slice(0,25);
+    const pool=worldMode?countries.all:passes.concat(cities.search(q),countries.all);
+    visible=pool.filter(r=>r.term.includes(q)||r.extra?.includes(q)||r.city!==undefined)
+      .sort((a,b)=>score(a)-score(b)||sortTR(a.name,b.name)).slice(0,25);
     results.replaceChildren();
     if (!visible.length) results.append(element('p','empty','No matching places.'));
     visible.forEach((v,i)=>{
@@ -474,7 +484,6 @@
     results.hidden=false;
     input.setAttribute('aria-expanded','true');
   }
-  let lastTooltip;
   function selectResult(v) {
     if (!v) return;
     clearSelection();
@@ -482,19 +491,13 @@
     hideResults(); input.blur(); closePanel();
     map.closePopup();
     if (v.city!==undefined) {
-      if (!cityMode) switchMap(true);
-      if ($('city-country').value && $('city-country').value!==v.code) cities.reset();
+      if (!cityMode) switchMap('cities');
       cities.show(v.city);
-      return;
+    } else if (v.p) showPass(v.p);
+    else {
+      if (!worldMode) switchMap('countries');
+      countries.show(v);
     }
-    if (v.p) return showPass(v.p);
-    if (v.layer.feature.id==='TUR') return overview(true,'TR');
-    if (!cityMode) switchMap(true);
-    cities.reset();
-    map.fitBounds(v.layer.getBounds(),{padding:[28,42],maxZoom:v.key==='countries'?7:11,animate:false});
-    v.layer.setStyle({color:'#573699', weight:2.5, fillColor:'#b1a1df', fillOpacity:0.62});
-    v.layer.openTooltip(v.layer.getBounds().getCenter());
-    lastTooltip=v.layer;
   }
   input.addEventListener('input',search);
   input.addEventListener('focus',search);
@@ -515,11 +518,10 @@
   });
 
   function updateStats() {
-    const countries=new Set(WORLD.filter(f=>marks.countries.has(f.id)).map(f=>f.id));
-    const cityStats=cities.stats();
-    for (const code of cityStats.countries) if (WORLD.some(f=>f.id===code)) countries.add(code);
+    const totalCountries=countries.all.filter(c=>visit(c.id)).length;
+    const totalCities=TURKISH_CITIES.filter(([id])=>marks.cities.has(id)).length;
     const crossed=list().filter(p=>marks.passes.has(p.id)).length;
-    const rows=[['Countries and territories',countries.size,WORLD.length],['Cities',cityStats.count,cityStats.total],
+    const rows=[['Countries',totalCountries,countries.all.length],['Cities in Türkiye',totalCities,81],
       ['Passes crossed',crossed,list().length]];
     $('totals').replaceChildren();
     for (const [label,count,total] of rows) {
@@ -542,71 +544,90 @@
   function closePanel() { setPanel(false); }
   menu.addEventListener('click',()=>setPanel(!panel.classList.contains('open')));
   function tab(name) {
-    for (const key of ['catalog','cities','stats']) {
+    for (const key of ['catalog','cities','countries','stats']) {
       $(key).hidden=key!==name;
       $(key+'-tab').setAttribute('aria-pressed',String(key===name));
     }
   }
-  function switchMap(on) {
-    cityMode=on;
-    tab(on?'cities':'catalog');
-    $('city-legend').hidden=!on;
-    $('pass-legend').hidden=on;
-    if (on) {
-      map.removeLayer(pins);
-      map.addLayer(regions.countries);
-    } else {
-      map.addLayer(regions.provinces);
-      map.addLayer(pins);
-    }
-    cities.mode(on);
+  function switchMap(mode) {
+    if (worldMode && mode!=='countries' && location.hash==='#world') history.replaceState(null,'',location.pathname+location.search);
+    worldMode=mode==='countries';
+    cityMode=mode==='cities';
+    if (worldMode && location.hash!=='#world') history.replaceState(null,'','#world');
+    if (adding && mode!=='catalog') setAdding(false);
+    tab(mode);
+    $('countries-tab').hidden=!worldMode;
+    $('catalog-tab').hidden=$('cities-tab').hidden=worldMode;
+    $('city-legend').hidden=!cityMode;
+    $('country-legend').hidden=!worldMode;
+    $('pass-legend').hidden=mode!=='catalog';
+    $('fit').setAttribute('aria-pressed',String(!worldMode));
+    $('world').setAttribute('aria-pressed',String(worldMode));
+    $('gj-addpass').hidden=worldMode;
+    $('edit-hint').textContent=worldMode?'Select a country on the map to mark a visit. Türkiye follows your city visits.':
+      'Select a city to mark a visit. Open a pass to mark it as crossed.';
+    input.placeholder=worldMode?'Search countries…':'Search cities, passes or countries…';
+    input.setAttribute('aria-label',input.placeholder);
+    // Leaflet keeps the empty canvas alive, which would intercept country clicks.
+    map.getPane('provinces').hidden=worldMode;
+    if (worldMode) {
+      map.removeLayer(regions.provinces);
+      countries.refresh();
+    } else map.addLayer(regions.provinces);
+    regions.countries.setStyle(f=>regionStyle('countries',f));
+    if (mode==='catalog') map.addLayer(pins);
+    else map.removeLayer(pins);
+    cities.mode(cityMode);
     renderLabels();
   }
-  function overview(on,code='') {
+  function overview(mode) {
     clearSelection();
-    switchMap(on);
-    if (on) {
-      cities.reset(code);
-      if (code==='TR') fitTurkey();
-      else fitWorld();
-      if (!editable && !code) history.replaceState(null,'','#world');
-    }
-    else fitTurkey();
+    switchMap(mode);
+    if (worldMode) {
+      fitWorld();
+      if (!editable) history.replaceState(null,'','#world');
+    } else fitTurkey();
   }
   $('stats-tab').addEventListener('click',()=>tab('stats'));
-  $('catalog-tab').addEventListener('click',()=>cityMode?overview(false):tab('catalog'));
-  $('cities-tab').addEventListener('click',()=>cityMode?tab('cities'):overview(true));
-  $('fit').addEventListener('click',()=>overview(true,'TR'));
-  $('world').addEventListener('click',()=>overview(true));
+  $('catalog-tab').addEventListener('click',()=>cityMode?overview('catalog'):tab('catalog'));
+  $('cities-tab').addEventListener('click',()=>cityMode?tab('cities'):overview('cities'));
+  $('countries-tab').addEventListener('click',()=>tab('countries'));
+  $('fit').addEventListener('click',()=>overview('cities'));
+  $('world').addEventListener('click',()=>overview('countries'));
   new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
   mobile.addEventListener('change',()=>{
     closePanel();
     map.invalidateSize();
-    if (cityMode && $('city-country').value!=='TR' && map.getZoom()<3) fitWorld();
-    else if ((!cityMode || $('city-country').value==='TR') && map.getZoom()<7) fitTurkey();
+    if (worldMode && map.getZoom()<3) fitWorld();
+    else if (!worldMode && map.getZoom()<7) fitTurkey();
   });
 
-  $('city-country').value='TR';
-  switchMap(true);
-  updateViewButtons();
+  switchMap('cities');
   if (!editable) {
-    function linkedPlace() {
-      if (location.hash==='#world') return overview(true);
-      if (/^#city_\d+$/.test(location.hash)) return cities.linked(Number(location.hash.slice(6)));
+    async function linkedPlace() {
+      if (location.hash==='#world') return overview('countries');
+      if (location.hash.startsWith('#country_')) return selectResult(countries.byId(location.hash.slice(9)));
+      if (/^#city_\d+$/.test(location.hash)) {
+        const id=Number(location.hash.slice(6));
+        if (!turkishIds.has(id) && !legacy.has(id)) legacy=await legacyPlaces([id],fold);
+        const target=legacy.get(id)??id;
+        if (typeof target==='string') return selectResult(countries.byId(target));
+        return cities.linked(target);
+      }
       const p = list().find(item=>'#'+encodeURIComponent(item.id)===location.hash);
       if (p) showPass(p);
     }
     linkedPlace();
-    window.addEventListener('hashchange', linkedPlace);
+    window.addEventListener('hashchange',linkedPlace);
     return;
   }
   $('edit-tools').hidden=false;
   const snapshot=()=>({...Object.fromEntries(Object.entries(marks).map(([k,v])=>[k,[...v]])),provinces:[],districts:[]});
   onEdit=setupJourneyPublisher({snapshot,keys,published,migrate});
-  if (location.hash==='#world') overview(true);
+  if (location.hash==='#world') overview('countries');
   else tab('stats');
   function setAdding(state) {
-    if (state && cityMode) overview(false);
+    if (state && (cityMode || worldMode)) overview('catalog');
     adding=state;
     $('gj-addpass').setAttribute('aria-pressed',String(state));
     $('gj-addpass').textContent=state?'Cancel':'Add pass';
@@ -646,6 +667,6 @@
     }
     for (const key of Object.keys(regions)) regions[key].setStyle(f=>regionStyle(key,f));
     provinceFilter.value=sourceFilter.value='';
-    clearSelection(); cities.refresh(); refreshPasses(); updateStats();
+    clearSelection(); cities.refresh(); countries.refresh(); refreshPasses(); renderLabels(); updateStats();
   });
 })();

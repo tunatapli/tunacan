@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore cities around the world, my travel map and the mountain passes of Türkiye.">
+  <meta name="description" content="Explore countries around the world and the 81 cities and mountain passes of Türkiye.">
   <title>Geo Journey | Tunacan Taplı</title>
   <link rel="icon" type="image/png" href="assets/images/favicon.png">
   <link rel="stylesheet" href="assets/css/bootstrap.min.css">
@@ -11,19 +11,20 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/vendor/leaflet/cluster.css">
-  <link rel="stylesheet" href="assets/css/geojourney.css?v=save1">
+  <link rel="stylesheet" href="assets/css/geojourney.css?v=country1">
   <script defer src="assets/js/script.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet-cluster.js"></script>
   <script defer src="assets/js/passes.js"></script>
-  <script defer src="assets/js/geojourney-data.js?v=atlas2"></script>
+  <script defer src="assets/js/geojourney-data.js?v=country1"></script>
   <script defer src="assets/data/journey-cities.js"></script>
   <script defer src="assets/data/world.js"></script>
   <script defer src="assets/data/provinces.js"></script>
-  <script defer src="assets/data/cities.js"></script>
-  <script defer src="assets/js/cities.js?v=atlas2"></script>
-  <script defer src="assets/js/journey-publish.js?v=atlas2"></script>
-  <script defer src="assets/js/geojourney.js?v=atlas2"></script>
+  <script defer src="assets/data/atlas-places.js"></script>
+  <script defer src="assets/js/countries.js?v=country1"></script>
+  <script defer src="assets/js/cities.js?v=country1"></script>
+  <script defer src="assets/js/journey-publish.js?v=country1"></script>
+  <script defer src="assets/js/geojourney.js?v=country1"></script>
 </head>
 <body class="page-geojourney">
   <a href="#main" class="skip">Skip to content</a>
@@ -63,6 +64,7 @@
         </div>
         <div id="journey-content">
           <div class="gj-tabs">
+            <button type="button" id="countries-tab" aria-pressed="false" aria-controls="countries" hidden>Countries</button>
             <button type="button" id="cities-tab" aria-pressed="true" aria-controls="cities">Cities</button>
             <button type="button" id="catalog-tab" aria-pressed="false" aria-controls="catalog">Mountain passes</button>
             <button type="button" id="stats-tab" aria-pressed="false" aria-controls="stats">My journey</button>
@@ -87,18 +89,32 @@
             </div>
             <div id="pass-list"></div>
           </section>
-          <section id="cities" aria-label="World cities" hidden>
+          <section id="countries" aria-label="Countries" hidden>
             <div class="filters">
-              <select id="city-country" aria-label="Filter cities by country or territory"><option value="">All countries</option></select>
+              <select id="continent" aria-label="Filter by continent"><option value="">All continents</option></select>
+              <select id="country-type" aria-label="Filter by visit status">
+                <option value="">All countries</option>
+                <option value="visited">Visited</option>
+                <option value="unvisited">Not visited</option>
+              </select>
+            </div>
+            <div class="list-heading">
+              <strong id="country-count" aria-live="polite"></strong>
+              <select id="country-order" aria-label="Sort countries"><option value="">Name A–Z</option><option value="visited">Visited first</option></select>
+            </div>
+            <div id="country-list"></div>
+          </section>
+          <section id="cities" aria-label="Cities of Türkiye" hidden>
+            <div class="filters">
+              <select id="city-order" aria-label="Sort cities"><option value="size">Largest first</option><option value="name">Name A–Z</option></select>
               <select id="city-type" aria-label="Filter cities">
                 <option value="">All cities</option>
-                <option value="capital">Capitals</option>
+                <option value="unvisited">Not visited</option>
                 <option value="visited">Visited</option>
               </select>
             </div>
             <div class="list-heading">
               <strong id="city-count" aria-live="polite"></strong>
-              <select id="city-order" aria-label="Sort cities"><option value="size">Largest first</option><option value="name">Name A–Z</option></select>
             </div>
             <div id="city-list"></div>
           </section>
@@ -108,7 +124,7 @@
             <p id="empty-log" hidden>No visits have been published yet.</p>
             <div id="edit-tools" hidden>
               <h2>Travel editor</h2>
-              <p>Select an area or open a city to mark a visit. Open a pass to mark it as crossed.</p>
+              <p id="edit-hint">Select a city to mark a visit. Open a pass to mark it as crossed.</p>
               <button id="gj-addpass" aria-pressed="false">Add pass</button>
               <button id="gj-export">Export data</button>
               <button id="gj-reset">Clear marks</button>
@@ -123,12 +139,16 @@
         <div id="notice" role="status" hidden></div>
         <div class="map-tools">
           <button id="fit" aria-pressed="true" title="Show cities in Türkiye"><i class="ion-android-locate" aria-hidden="true"></i> Türkiye</button>
-          <button id="world" aria-pressed="false" title="Show world cities"><i class="ion-earth" aria-hidden="true"></i> World</button>
+          <button id="world" aria-pressed="false" title="Show countries around the world"><i class="ion-earth" aria-hidden="true"></i> World</button>
         </div>
         <div class="legend" id="pass-legend">
           <span><i class="mini node"></i>Named pass</span>
           <span><i class="mini way"></i>Approximate</span>
           <span><i class="mini crossed"></i>Crossed</span>
+        </div>
+        <div class="legend" id="country-legend" hidden>
+          <span><i class="country-swatch visited"></i>Visited</span>
+          <span><i class="country-swatch"></i>Not visited</span>
         </div>
         <div class="legend" id="city-legend" hidden>
           <span><i class="city-dot"></i>City</span>
