@@ -32,9 +32,17 @@ function createCountries({map,marks,editable,element,button,fold,select,toggle,v
   const all=Object.entries(COUNTRY_INFO).map(([id,info])=>({
     ...info,id,type:'Country',sub:info.continent,term:fold(info.name),
     extra:fold([info.tr,info.label,id,aliases[id]||''].join(' '))
-  })).sort((a,b)=>a.name.localeCompare(b.name,'en'));
+  }));
+  for (const c of all) {
+    if (!c.tr) continue;
+    TURKISH_COPY[c.name]=c.tr;
+    if (c.label) TURKISH_COPY[c.label]=c.id==='CYN'?'KKTC':c.tr;
+  }
   for (const name of [...new Set(all.map(c=>c.continent))].sort()) continent.add(new Option(name,name));
   function refresh() {
+    const {t}=SiteLanguage;
+    const locale=document.documentElement.lang;
+    all.sort((a,b)=>t(a.name).localeCompare(t(b.name),locale));
     const items=all.filter(c=>(!continent.value || continent.value===c.continent) &&
       (!type.value || (type.value==='visited')===visit(c.id)));
     if (order.value==='visited') items.sort((a,b)=>Number(visit(b.id))-Number(visit(a.id)));
@@ -78,7 +86,7 @@ function createCountries({map,marks,editable,element,button,fold,select,toggle,v
       const visited=visit(c.id);
       if (!visited && c.area*4**zoom<1300) continue;
       const {x,y}=map.latLngToContainerPoint(c.pos);
-      const w=measure.measureText(c.label).width/2+8;
+      const w=measure.measureText(SiteLanguage.t(c.label)).width/2+8;
       if (x<w || x>size.x-w || y<19 || y>size.y-30 || (x-w<200 && y<73) ||
           (x+w>size.x-64 && y<168) || (y>size.y-86 && (size.x<650 || x-w<236)) ||
           occupied.some(p=>Math.abs(p.y-y)<24 && Math.abs(p.x-x)<w+p.w)) continue;

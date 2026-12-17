@@ -194,7 +194,7 @@
         map.addLayer(atlas);
         if (map.getZoom()>11) map.setZoom(9,{animate:false});
         notify('Tiles unavailable. Showing the local atlas.');
-        setTimeout(()=>{ if ($('notice').textContent.startsWith('Tiles unavailable')) notify(''); },4500);
+        setTimeout(()=>{ if ($('notice').textContent===SiteLanguage.t('Tiles unavailable. Showing the local atlas.')) notify(''); },4500);
       }
     }));
   }
@@ -358,7 +358,7 @@
         if (markers.has(p.id)) markers.get(p.id).openPopup();
       }));
       if (marks.customPasses.includes(p)) box.append(button('Delete pass', () => {
-        if (!confirm('Delete this custom pass?')) return;
+        if (!confirm(SiteLanguage.t('Delete this custom pass?'))) return;
         marks.customPasses=marks.customPasses.filter(item=>item.id!==p.id);
         marks.passes.delete(p.id);
         store('customPasses'); store('passes');
@@ -431,6 +431,7 @@
     declutter();
   }
   function clearSelection() {
+    delete input.dataset.country;
     input.value='';
     cities.clear();
     if (/^#(country_|pass_|c_|osm_node)/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
@@ -487,7 +488,8 @@
   function selectResult(v) {
     if (!v) return;
     clearSelection();
-    input.value=v.name;
+    input.value=v.type==='Country'?SiteLanguage.t(v.name):v.name;
+    if (v.type==='Country') input.dataset.country=v.id;
     hideResults(); input.blur(); closePanel();
     map.closePopup();
     if (v.city!==undefined) {
@@ -499,7 +501,7 @@
       countries.show(v);
     }
   }
-  input.addEventListener('input',search);
+  input.addEventListener('input',()=>{delete input.dataset.country;search();});
   input.addEventListener('focus',search);
   input.addEventListener('blur',hideResults);
   input.addEventListener('keydown',e=>{
@@ -603,6 +605,14 @@
   });
 
   switchMap('cities');
+  document.addEventListener('site-language',()=>{
+    if (worldMode) {
+      countries.refresh();
+      renderLabels();
+      const selected=countries.byId(input.dataset.country);
+      if (selected && input.value) input.value=SiteLanguage.t(selected.name);
+    }
+  });
   if (!editable) {
     async function linkedPlace() {
       if (location.hash==='#world') return overview('countries');
@@ -640,7 +650,7 @@
   map.on('click',e=>{
     if (!adding) return;
     setAdding(false);
-    const name=prompt('Mountain pass name')?.trim();
+    const name=prompt(SiteLanguage.t('Mountain pass name'))?.trim();
     if (!name) return;
     const p={id:'c_'+Date.now(),n:name,lat:e.latlng.lat,lng:e.latlng.wrap().lng,custom:true};
     marks.customPasses.push(p);
@@ -658,7 +668,7 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   $('gj-reset').addEventListener('click',()=>{
-    if (!confirm('Clear all local visits and custom passes?')) return;
+    if (!confirm(SiteLanguage.t('Clear all local visits and custom passes?'))) return;
     setAdding(false);
     for (const k of Object.keys(marks)) {
       if (k==='customPasses') marks[k]=[];

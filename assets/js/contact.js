@@ -16,7 +16,6 @@
 			e.preventDefault();
 			if(form.querySelector('[name="_honey"]') && form.querySelector('[name="_honey"]').value) return;
 			var btn = form.querySelector('[type="submit"]');
-			var oldVal = btn ? btn.value : '';
 			if(btn){ btn.value = 'Sending...'; btn.disabled = true; }
 			var data = {};
 			new FormData(form).forEach(function(v,k){
@@ -36,6 +35,6 @@
 			.catch(function(){
 				showToast(false, 'Could not send', 'Please try again or email me directly.');
 			})
-			.then(function(){ if(btn){ btn.value = oldVal; btn.disabled = false; } });
+			.then(function(){ if(btn){ btn.value = 'Send Message'; btn.disabled = false; } });
 		});
 	})();

@@ -113,7 +113,7 @@ function setupJourneyPublisher({snapshot,keys,published,migrate}) {
           if (!same(snapshot(),baseline)) return;
           if (same(snapshot(),remote.data)) return;
         }
-        if (!initial && !same(snapshot(),remote.data) && !confirm('Replace the edits in this browser with the latest travel log from GitHub? Unsaved changes will be lost.')) {
+        if (!initial && !same(snapshot(),remote.data) && !confirm(SiteLanguage.t('Replace the edits in this browser with the latest travel log from GitHub? Unsaved changes will be lost.'))) {
           describe('Load cancelled'); return;
         }
         if (!remember(remote.data,true)) throw new Error('Allow local storage to load the published log.');
@@ -127,7 +127,7 @@ function setupJourneyPublisher({snapshot,keys,published,migrate}) {
           const kept=new Set(data[k].map(key));
           return n+remote.data[k].filter(v=>!kept.has(key(v))).length;
         },0);
-        if (removed && !confirm('This update removes '+removed+' saved entries from the public map. Publish these changes?')) {
+        if (removed && !confirm(SiteLanguage.t('This update removes '+removed+' saved entries from the public map. Publish these changes?'))) {
           describe('Save cancelled'); return;
         }
         const payload=desktop?{sha:remote.sha,data}:{

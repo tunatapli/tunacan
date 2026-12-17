@@ -8,10 +8,12 @@
   <link rel="icon" type="image/png" href="assets/images/favicon.png">
   <link rel="stylesheet" href="assets/css/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/ionicons.min.css">
-  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/main.css?v=lang1">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/vendor/leaflet/cluster.css">
-  <link rel="stylesheet" href="assets/css/geojourney.css?v=country1">
+  <link rel="stylesheet" href="assets/css/geojourney.css?v=lang1">
+  <script defer src="assets/js/tr.js?v=lang1"></script>
+  <script defer src="assets/js/language.js?v=lang1"></script>
   <script defer src="assets/js/script.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/leaflet/leaflet-cluster.js"></script>
@@ -21,10 +23,10 @@
   <script defer src="assets/data/world.js"></script>
   <script defer src="assets/data/provinces.js"></script>
   <script defer src="assets/data/atlas-places.js"></script>
-  <script defer src="assets/js/countries.js?v=country1"></script>
+  <script defer src="assets/js/countries.js?v=lang1"></script>
   <script defer src="assets/js/cities.js?v=country1"></script>
-  <script defer src="assets/js/journey-publish.js?v=country1"></script>
-  <script defer src="assets/js/geojourney.js?v=country1"></script>
+  <script defer src="assets/js/journey-publish.js?v=lang1"></script>
+  <script defer src="assets/js/geojourney.js?v=lang1"></script>
 </head>
 <body class="page-geojourney">
   <a href="#main" class="skip">Skip to content</a>
@@ -42,6 +44,11 @@
         <a href="gallery.html">Gallery</a>
         <a href="geojourney.html" aria-current="page">Geo Journey</a>
         <a href="contact.html">Contact</a>
+      </div>
+      <div class="language-switch" role="group" aria-label="Language">
+        <button type="button" lang="tr" data-lang="tr" aria-label="Türkçe" aria-pressed="false">TR</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="true">EN</button>
       </div>
     </nav>
   </header>

@@ -162,3 +162,47 @@ dialog::backdrop { background: #081328ba; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+#site-links { margin-left: auto; }
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  margin-left: clamp(16px, 2.3vw, 36px);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.language-switch span { font-weight: 400; opacity: .52; }
+.language-switch button {
+  background: transparent;
+  color: inherit;
+  padding: 0 8px;
+  height: 42px;
+  border: 0;
+  letter-spacing: .04em;
+  opacity: .78;
+}
+.language-switch button:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+.language-switch button[aria-pressed="true"] { color: var(--accent); }
+.page-index .language-switch button { color: white; text-shadow: 0 1px 4px #0008; }
+@media (min-width: 1021px) and (max-width: 1170px) {
+  #site-links { gap: 15px; }
+  .brand { font-size: 17px; }
+}
+@media (max-width: 1020px) {
+  .nav-toggle { order: 1; }
+  .language-switch { margin-left: auto; margin-right: 10px; }
+}
+@media (max-width: 410px) {
+  .brand { font-size: 14px; letter-spacing: .1em; padding-inline: 7px; }
+  .language-switch { margin-right: 4px; }
+}
+@media (max-width: 350px) {
+  .brand { font-size: 13px; letter-spacing: .07em; }
+  .language-switch button { padding-inline: 6px; }
+}
