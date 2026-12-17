@@ -1,6 +1,14 @@
 // Geo Journey · Additional OSM points © OpenStreetMap contributors (ODbL).
 window.GEO_DATA = {
-  "countries": [],
+  "countries": [
+    "BIH",
+    "MNE",
+    "HRV",
+    "ITA",
+    "FRA",
+    "DEU",
+    "BEL"
+  ],
   "cities": [
     323786,
     306571,
@@ -31,7 +39,6 @@ window.GEO_DATA = {
     315808,
     316541,
     298846,
-    315373,
     315368,
     751952,
     751817,
@@ -52,15 +59,20 @@ window.GEO_DATA = {
     752015,
     740264,
     739600,
-    307515
+    307515,
+    315373
   ],
-  "provinces": [],
-  "districts": [],
   "passes": [
     "pass_39",
     "osm_node2654237877",
     "osm_node2914126244",
-    "osm_node431366599"
+    "osm_node431366599",
+    "pass_3",
+    "pass_221",
+    "pass_213",
+    "pass_14",
+    "pass_236",
+    "pass_161"
   ],
   "customPasses": [
     {
@@ -91,5 +103,7 @@ window.GEO_DATA = {
       "province": "Antalya",
       "e": "320"
     }
-  ]
+  ],
+  "provinces": [],
+  "districts": []
 };
