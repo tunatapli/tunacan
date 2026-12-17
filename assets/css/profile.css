@@ -5,6 +5,10 @@
   line-height: 1.55; text-wrap: pretty; text-shadow: 0 1px 6px #04132799;
 }
 .bio .intro { margin-bottom: 0; }
+.bio .intro img { width: min(33%, 320px); flex: none; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; }
+@media (max-width: 1020px) {
+  .bio .intro img { width: min(76%, 300px); }
+}
 .bio .section-title { margin-bottom: 18px; }
 .bio .kicker { margin-bottom: 8px; }
 .profile-links, .profile-nav { display: flex; align-items: center; gap: 12px 30px; flex-wrap: wrap; font-weight: 600; }
