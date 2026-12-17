@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/css/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/ionicons.min.css">
   <link rel="stylesheet" href="assets/css/main.css">
-  <link rel="stylesheet" href="assets/css/gallery.css">
+  <link rel="stylesheet" href="assets/css/gallery.css?v=graphite1">
   <script defer src="assets/js/script.js"></script>
   <script defer src="assets/js/gallery.js"></script>
 </head>
@@ -200,12 +200,18 @@
     </div>
   </section>
   <dialog id="viewer" aria-label="Photo viewer">
-    <button class="dismiss" aria-label="Close" autofocus>×</button>
+    <button class="dismiss" aria-label="Close" autofocus>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
     <button id="zoom" aria-label="Zoom" aria-pressed="false"><img alt=""></button>
     <div class="viewer-bar">
-      <button id="prev" aria-label="Previous photo">←</button>
+      <button id="prev" aria-label="Previous photo">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </button>
       <span id="photo-index" aria-live="polite"></span>
-      <button id="next" aria-label="Next photo">→</button>
+      <button id="next" aria-label="Next photo">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
     </div>
   </dialog>
   </main>
